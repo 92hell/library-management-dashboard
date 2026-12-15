@@ -17,11 +17,17 @@ public class SignUpLimiter {
         this.signUps = new HourlyCounter(clock, maxPerHour);
     }
 
-    public boolean isBlocked(String address) {
-        return signUps.isBlocked(address);
+    /**
+     * Reserves one of the address's sign-ups for this hour before the account is created; false when
+     * none is left. Checking and counting in one step keeps simultaneous sign-ups from all passing the
+     * check. Give the reservation back with {@link #release} when the sign-up is refused.
+     */
+    public boolean tryReserve(String address) {
+        return signUps.tryAcquire(address);
     }
 
-    public void recordSignUp(String address) {
-        signUps.record(address);
+    /** Gives back a reservation whose sign-up did not create an account. */
+    public void release(String address) {
+        signUps.release(address);
     }
 }

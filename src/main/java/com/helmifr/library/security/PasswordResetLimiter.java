@@ -24,20 +24,11 @@ public class PasswordResetLimiter {
 
     /** Counts this request from {@code address}; false once the address has reached its limit. */
     public boolean allowRequest(String address) {
-        if (addresses.isBlocked(address)) {
-            return false;
-        }
-        addresses.record(address);
-        return true;
+        return addresses.tryAcquire(address);
     }
 
     /** Counts a link to this account; false once the account has had its limit of links this hour. */
     public boolean allowLink(Long accountId) {
-        String key = String.valueOf(accountId);
-        if (accounts.isBlocked(key)) {
-            return false;
-        }
-        accounts.record(key);
-        return true;
+        return accounts.tryAcquire(String.valueOf(accountId));
     }
 }

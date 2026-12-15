@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { NotificationsProvider } from '../notifications';
 import AppNavbar from './AppNavbar';
 import DemoBanner from './DemoBanner';
+import ErrorBoundary from './ErrorBoundary';
 
 /**
  * After navigating to another page, move keyboard focus to the page content (as a full page load
@@ -23,6 +24,7 @@ function useFocusMainOnNavigation(mainRef) {
 
 export default function Layout() {
   const t = useT();
+  const { pathname } = useLocation();
   const mainRef = useRef(null);
   useFocusMainOnNavigation(mainRef);
   return (
@@ -33,7 +35,9 @@ export default function Layout() {
       <AppNavbar />
       <DemoBanner />
       <main id="main" tabIndex={-1} className="container py-4" ref={mainRef}>
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </NotificationsProvider>
   );

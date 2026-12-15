@@ -52,9 +52,10 @@ public class LoanService {
     private final jakarta.persistence.EntityManager entityManager;
 
     public PageResponse<LoanResponse> search(String q, LocalDate borrowDate, LoanFilter filter, Pageable pageable) {
-        return PageResponse.of(loans.search(SearchPatterns.contains(q), borrowDate, filter.status(),
-                        filter == LoanFilter.OVERDUE, today(), pageable)
-                .map(views::of));
+        org.springframework.data.domain.Page<Loan> page = loans.search(SearchPatterns.contains(q), borrowDate,
+                filter.status(), filter == LoanFilter.OVERDUE, today(), pageable);
+        return PageResponse.of(new org.springframework.data.domain.PageImpl<>(views.ofAll(page.getContent()),
+                page.getPageable(), page.getTotalElements()));
     }
 
     public List<LoanResponse> findByMember(Long memberId) {
