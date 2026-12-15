@@ -1,5 +1,5 @@
 import { request as playwrightRequest, expect } from '@playwright/test';
-import { LIBRARIAN } from '../playwright.config.js';
+import { LIBRARIAN, MAILBOX_URL } from '../playwright.config.js';
 
 export { LIBRARIAN };
 export const PASSWORD = 'a-long-e2e-password';
@@ -104,4 +104,17 @@ export async function signIn(page, username, password) {
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
+}
+
+/** The newest email the fake mail server received for `to` (waits up to 15 s for it to arrive). */
+export async function latestEmailTo(to) {
+  const api = await playwrightRequest.newContext();
+  let found;
+  await expect.poll(async () => {
+    const all = await (await api.get(`${MAILBOX_URL}/messages`)).json();
+    found = all.filter((m) => m.to.includes(to.toLowerCase())).at(-1);
+    return Boolean(found);
+  }, { message: `an email to ${to}`, timeout: 15_000 }).toBe(true);
+  await api.dispose();
+  return found;
 }

@@ -47,7 +47,7 @@ library actually works:
 | Free hosting, honestly handled | The demo sleeps when idle, so the shared link is a tiny page on GitHub Pages that wakes it and opens it when ready (`wake/`). |
 
 **Tested:** 291 backend test methods, run on H2 and on MariaDB 11.4 in Docker; 183 frontend tests;
-18 end-to-end journeys in a real browser at desktop and phone size; all in CI on every pull request.
+21 end-to-end journeys in a real browser at desktop and phone size; all in CI on every pull request.
 
 ## Screenshots
 
