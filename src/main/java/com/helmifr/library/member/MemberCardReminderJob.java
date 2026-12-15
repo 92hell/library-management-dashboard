@@ -47,15 +47,19 @@ public class MemberCardReminderJob {
             return 0;
         }
         List<Member> expiring = members.findCardsExpiringUnreminded(today, today.plusDays(policy.cardReminderDays()));
+        int reminded = 0;
         for (Member member : expiring) {
-            notifications.notifyMember(member.getId(), NotificationType.CARD_EXPIRING, PROFILE_LINK,
-                    "Your library card {0} expires on {1}. Renew it at the desk to keep borrowing.",
-                    member.getLibraryCardId(), member.getCardExpiresOn());
-            member.setCardReminderSentFor(member.getCardExpiresOn());
+            // A targeted update, not a save of the member read above: see markCardReminderSent.
+            if (members.markCardReminderSent(member.getId(), member.getCardExpiresOn()) == 1) {
+                notifications.notifyMember(member.getId(), NotificationType.CARD_EXPIRING, PROFILE_LINK,
+                        "Your library card {0} expires on {1}. Renew it at the desk to keep borrowing.",
+                        member.getLibraryCardId(), member.getCardExpiresOn());
+                reminded++;
+            }
         }
-        if (!expiring.isEmpty()) {
-            log.info("Library card reminders for {}: {}", today, expiring.size());
+        if (reminded > 0) {
+            log.info("Library card reminders for {}: {}", today, reminded);
         }
-        return expiring.size();
+        return reminded;
     }
 }
