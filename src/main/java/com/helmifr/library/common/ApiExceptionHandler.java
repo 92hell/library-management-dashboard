@@ -5,9 +5,12 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -85,6 +88,21 @@ public class ApiExceptionHandler {
     ProblemDetail integrity(DataIntegrityViolationException e) {
         log.warn("Data integrity violation: {}", e.getMostSpecificCause().getMessage());
         return problem(HttpStatus.CONFLICT, messages.get("The change conflicts with existing data"));
+    }
+
+    /**
+     * A row stayed locked by another change for longer than the database waits (lock wait timeout,
+     * deadlock). Nothing was changed, and trying again in a moment normally works, so say that - in
+     * the reader's language - instead of answering with an unexplained server error.
+     */
+    @ExceptionHandler({PessimisticLockingFailureException.class, jakarta.persistence.PessimisticLockException.class,
+            jakarta.persistence.LockTimeoutException.class})
+    ResponseEntity<ProblemDetail> locked(Exception e) {
+        log.warn("Record locked by another change, asked to try again: {}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "2")
+                .body(problem(HttpStatus.SERVICE_UNAVAILABLE,
+                        messages.get("Someone else is changing the same record. Please try again in a moment.")));
     }
 
     private static ProblemDetail problem(HttpStatus status, String detail) {

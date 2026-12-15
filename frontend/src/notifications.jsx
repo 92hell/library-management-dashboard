@@ -4,7 +4,12 @@ import { api } from './api';
 const POLL_INTERVAL_MS = 60_000;
 const NotificationsContext = createContext({ unread: 0, refresh: () => {} });
 
-/** Keeps the unread notification count fresh: on mount, every minute, and when asked to refresh. */
+/**
+ * Keeps the unread notification count fresh: on mount, every minute, and when asked to refresh -
+ * but only while the page is visible. A hidden tab does not poll, so a forgotten tab neither keeps
+ * the session alive past its timeout nor keeps waking the (free, sleeping) demo server; when the tab
+ * is shown again the count is refreshed at once and polling resumes.
+ */
 export function NotificationsProvider({ children }) {
   const [unread, setUnread] = useState(0);
 
@@ -16,9 +21,25 @@ export function NotificationsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
+    let timer = null;
+    const stop = () => {
+      clearInterval(timer);
+      timer = null;
+    };
+    const startIfVisible = () => {
+      if (document.visibilityState === 'hidden') {
+        stop();
+      } else if (timer === null) {
+        refresh();
+        timer = setInterval(refresh, POLL_INTERVAL_MS);
+      }
+    };
+    startIfVisible();
+    document.addEventListener('visibilitychange', startIfVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', startIfVisible);
+      stop();
+    };
   }, [refresh]);
 
   const value = useMemo(() => ({ unread, refresh }), [unread, refresh]);
