@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 291 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 291 backend test methods (parameterised ones run once per case), 181 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -635,6 +635,15 @@ live in `support/`.
 - describes the live demo, not the old back-office text
 - points to a large preview image at the public address (filled in at build time)
 - has a 1200 x 630 PNG image small enough for WhatsApp (under 300 KB)
+
+### `frontend/src/notifications.test.jsx`
+
+**Unread notification count**
+
+- is fetched on opening and every minute while the page is visible
+- is not polled while the tab is hidden, so an idle tab neither keeps the session alive nor wakes the server
+- is refreshed at once when the tab is shown again, then every minute
+- opened in a background tab, waits until the tab is shown
 
 ### `frontend/src/pages/AccountPages.test.jsx`
 
