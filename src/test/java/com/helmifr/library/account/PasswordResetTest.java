@@ -133,6 +133,21 @@ class PasswordResetTest {
     }
 
     @Test
+    @DisplayName("a librarian changing the email on the member's card at the desk also cancels the links already sent")
+    void deskEmailChangeCancelsLinks() throws Exception {
+        UserAccount lina = data.librarian("Lina");
+        ask(siti.getUsername());
+        String sentBefore = linkFor(siti);
+        Long memberId = siti.getMember().getId();
+
+        api.as(lina).put("/api/members/" + memberId, """
+                {"name": "Siti", "dateOfBirth": "1990-01-01", "email": "siti.desk@example.org", "phone": "081234567899"}""")
+                .andExpect(status().isOk());
+
+        reset(sentBefore, NEW_PASSWORD).andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("saving the profile with the same email keeps a link that was sent")
     void sameEmailKeepsLink() throws Exception {
         ask(siti.getUsername());
