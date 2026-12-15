@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 275 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 279 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -481,6 +481,18 @@ live in `support/`.
 - after 5 failures from one address, even the right password is refused (429)
 - failed and successful logins are written to the audit log (never the password)
 - a username with line breaks cannot forge extra audit-log lines
+
+### Rate limits under simultaneous requests
+`src/test/java/com/helmifr/library/security/RateLimitRaceTest.java`
+
+- password reset: never more than 5 requests an hour from one address, even all at once
+- password reset: never more than 3 links an hour to one account, even all at once
+- sign-ups: at most the hourly number from one address, even all at once; a refused one is given back
+
+### Sign-up limit under simultaneous requests (no test transaction)
+`src/test/java/com/helmifr/library/security/SignUpRaceTest.java`
+
+- 8 sign-ups from one address at the same moment: 3 accounts are created, the rest are refused
 
 ### IntegrationTest
 `src/test/java/com/helmifr/library/support/IntegrationTest.java`
