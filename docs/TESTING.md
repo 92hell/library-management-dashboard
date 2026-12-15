@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 283 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 287 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -32,6 +32,10 @@ live in `support/`.
 
 - asking by username or by email sends a link; the answer is the same when no account matches
 - the link sets a new password once: the old password and the link stop working, and other sessions end
+- changing the account's email cancels the links already sent to the old address
+- a librarian changing the email on the member's card at the desk also cancels the links already sent
+- after the desk changed the card's email, saving the profile with the account's old email cancels the links sent to the card's
+- saving the profile with the same email keeps a link that was sent
 - a link is valid for 30 minutes, and only the latest link works
 - only a hash of the link is stored, so a copy of the database cannot be used to reset a password
 - the new password must be at least 10 characters; the link still works after a refusal

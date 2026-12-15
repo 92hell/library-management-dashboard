@@ -46,7 +46,7 @@ library actually works:
 | The test list is the specification | [docs/TESTING.md](docs/TESTING.md) is generated from the test names, so it cannot drift from what is actually tested. |
 | Free hosting, honestly handled | The demo sleeps when idle, so the shared link is a tiny page on GitHub Pages that wakes it and opens it when ready (`wake/`). |
 
-**Tested:** 283 backend test methods, run on H2 and on MariaDB 11.4 in Docker; 177 frontend tests;
+**Tested:** 287 backend test methods, run on H2 and on MariaDB 11.4 in Docker; 177 frontend tests;
 18 end-to-end journeys in a real browser at desktop and phone size; all in CI on every pull request.
 
 ## Screenshots
