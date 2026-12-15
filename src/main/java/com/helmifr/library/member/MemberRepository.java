@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -45,6 +46,18 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
               AND (m.cardReminderSentFor IS NULL OR m.cardReminderSentFor <> m.cardExpiresOn)
             ORDER BY m.id""")
     List<Member> findCardsExpiringUnreminded(@Param("from") LocalDate from, @Param("until") LocalDate until);
+
+    /**
+     * Records that the member was reminded about this expiry date, only while the card still expires
+     * on it. A targeted update, so a card renewed or details changed meanwhile at the desk are never
+     * overwritten; returns 1 when marked (send the reminder), 0 when not.
+     */
+    @Modifying
+    @Query("""
+            UPDATE Member m SET m.cardReminderSentFor = :expiry
+            WHERE m.id = :id AND m.cardExpiresOn = :expiry
+              AND (m.cardReminderSentFor IS NULL OR m.cardReminderSentFor <> :expiry)""")
+    int markCardReminderSent(@Param("id") Long id, @Param("expiry") LocalDate expiry);
 
     List<Member> findAllByDeletedFalseAndActiveTrueOrderByNameAsc();
 
