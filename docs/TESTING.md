@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 275 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 275 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -645,8 +645,6 @@ live in `support/`.
 
 ### `frontend/src/pages/CatalogueFilters.test.jsx`
 
-- ?
-
 **Catalogue filters**
 
 - sorts by title by default and narrows by category, author and what is on the shelf
@@ -766,7 +764,6 @@ live in `support/`.
 
 **Loan desk: after an action**
 
-- ?
 - stays on the same page after a renewal, which leaves the loan in the list
 - steps back a page when the last loan on it leaves the filter, and focuses the page heading
 - announces a desk return in a live region, and clears it when the next action starts or fails
