@@ -40,4 +40,32 @@ class LoginAttemptLimiterTest {
         }
         assertThat(limiter.trackedEntries()).isLessThanOrEqualTo(100);
     }
+
+    @Test
+    @DisplayName("IPv6: a visitor's whole /64 counts as one address, so rotating addresses within it does not escape the limits")
+    void ipv6PerSlash64() {
+        LoginAttemptLimiter limiter = new LoginAttemptLimiter(Clock.systemUTC());
+        for (int i = 0; i < LoginAttemptLimiter.MAX_FAILURES_PER_ADDRESS; i++) {
+            limiter.recordFailure("user" + i, "2001:db8:1:2::" + Integer.toHexString(i + 1));
+        }
+        assertThat(limiter.isBlocked("someone-new", "2001:db8:1:2:ffff:ffff:ffff:ffff")).isTrue();
+        assertThat(limiter.isBlocked("someone-new", "2001:db8:1:3::1")).as("the next /64").isFalse();
+
+        for (int i = 0; i < LoginAttemptLimiter.MAX_FAILURES; i++) {
+            limiter.recordFailure("siti", "2001:0DB8:0009:0000:0000:0000:0000:000" + (i + 1));
+        }
+        assertThat(limiter.isBlocked("siti", "2001:db8:9::abcd")).as("same /64, any spelling").isTrue();
+        assertThat(limiter.isBlocked("siti", "2001:db8:a::1")).isFalse();
+    }
+
+    @Test
+    @DisplayName("IPv4, IPv4-mapped IPv6 and unparseable addresses are each still counted on their own")
+    void ipv4AndOddAddresses() {
+        assertThat(LoginAttemptLimiter.groupOf("203.0.113.5")).isEqualTo("203.0.113.5");
+        assertThat(LoginAttemptLimiter.groupOf("::ffff:203.0.113.5")).isEqualTo("203.0.113.5");
+        assertThat(LoginAttemptLimiter.groupOf("fe80::1%eth0")).isEqualTo("fe80:0:0:0::/64");
+        assertThat(LoginAttemptLimiter.groupOf("not-an-address.example")).isEqualTo("not-an-address.example");
+        assertThat(LoginAttemptLimiter.groupOf("unknown")).isEqualTo("unknown");
+        assertThat(LoginAttemptLimiter.groupOf(".1:2")).as("not an address literal: never looked up").isEqualTo(".1:2");
+    }
 }

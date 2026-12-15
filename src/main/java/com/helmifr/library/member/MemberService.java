@@ -32,6 +32,7 @@ public class MemberService {
     private final UserAccountRepository accounts;
     private final MemberCards cards;
     private final Clock clock;
+    private final com.helmifr.library.account.PasswordResetTokenRepository resetTokens;
 
     public PageResponse<MemberResponse> search(String q, Pageable pageable) {
         Page<Member> page = members.search(SearchPatterns.contains(q), pageable);
@@ -77,7 +78,17 @@ public class MemberService {
     @Transactional
     public MemberResponse update(Long id, MemberRequest request) {
         Member member = require(id);
+        String emailBefore = member.getEmail();
         apply(member, request);
+        if (!member.getEmail().equals(emailBefore)) {
+            // A customer's reset links go to the email on their card: links sent to the old address
+            // must not keep working after it is changed at the desk.
+            accounts.findByMemberId(id).ifPresent(account -> {
+                resetTokens.deleteAllForAccount(account.getId());
+                Audit.event("EMAIL_CHANGED", "username={} memberId={} pendingResetLinksCancelled=true by={}",
+                        account.getUsername(), id, com.helmifr.library.security.CurrentUser.username());
+            });
+        }
         return toResponse(member);
     }
 
