@@ -42,13 +42,16 @@ for path in sorted((ROOT / "src/test/java").rglob("*Test.java")):
     out.append("")
 
 def describe_it(paths):
-    """Appends describe/it names of JavaScript test files; returns how many tests there were."""
+    """Appends describe/it names of JavaScript test files; returns how many tests there were.
+
+    \b keeps calls that merely end in "it(" - such as split('?') - from counting as tests.
+    """
     count = 0
     for path in paths:
         text = path.read_text()
         out.append(f"### `{path.relative_to(ROOT).as_posix()}`")
         out.append("")
-        for m in re.finditer(r"(describe|it)\(\s*'((?:[^'\\]|\\.)+)'", text):
+        for m in re.finditer(r"\b(describe|it)\(\s*'((?:[^'\\]|\\.)+)'", text):
             kind, name = m.groups()
             if kind == "describe":
                 if out[-1]:
@@ -88,4 +91,13 @@ out.insert(at + 1, f"Totals: {backend_count} backend test methods (parameterised
               f"{frontend_count} frontend tests, {e2e_count} end-to-end journeys, "
               f"{wake_count} wake-up page tests.")
 (ROOT / "docs/TESTING.md").write_text("\n".join(out).rstrip() + "\n")
-print(f"docs/TESTING.md: {backend_count} backend, {frontend_count} frontend, {e2e_count} e2e, {wake_count} wake")
+
+# The README's "Tested:" summary uses the same counts, so it cannot drift from the catalogue.
+readme = ROOT / "README.md"
+summary = re.compile(r"\*\*Tested:\*\* \d+ backend test methods(.*?); \d+ frontend tests;\n\d+ end-to-end journeys", re.S)
+text = readme.read_text()
+if not summary.search(text):
+    raise SystemExit("README.md: the **Tested:** summary was not found; update this script with its new wording")
+readme.write_text(summary.sub(lambda m: f"**Tested:** {backend_count} backend test methods{m.group(1)}; "
+                                        f"{frontend_count} frontend tests;\n{e2e_count} end-to-end journeys", text, count=1))
+print(f"docs/TESTING.md and README.md: {backend_count} backend, {frontend_count} frontend, {e2e_count} e2e, {wake_count} wake")

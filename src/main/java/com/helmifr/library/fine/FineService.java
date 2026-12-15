@@ -113,16 +113,29 @@ public class FineService {
 
     /** The fee shown on a loan: the fine charged for a late return, or the fee so far for a book still out. */
     public LoanFine onLoan(Loan loan, LocalDate today) {
-        if (loan.getStatus() == LoanStatus.ACTIVE) {
-            long amount = policy.feeFor(daysLate(loan.getDueDate(), today));
-            return amount == 0 ? null : new LoanFine(amount, policy.currency(), FineStatus.ACCRUING, amount);
+        return onLoans(List.of(loan), today).get(loan.getId());
+    }
+
+    /** {@link #onLoan} for a whole list, with one query: loanId -> fee (loans without a fee are left out). */
+    public java.util.Map<Long, LoanFine> onLoans(List<Loan> loans, LocalDate today) {
+        java.util.Map<Long, LoanFine> fees = new java.util.HashMap<>();
+        List<Long> returnedLate = new java.util.ArrayList<>();
+        for (Loan loan : loans) {
+            if (loan.getStatus() == LoanStatus.ACTIVE) {
+                long amount = policy.feeFor(daysLate(loan.getDueDate(), today));
+                if (amount != 0) {
+                    fees.put(loan.getId(), new LoanFine(amount, policy.currency(), FineStatus.ACCRUING, amount));
+                }
+            } else if (loan.getStatus() == LoanStatus.RETURNED && daysLate(loan.getDueDate(), loan.getReturnDate()) > 0) {
+                returnedLate.add(loan.getId());
+            }
         }
-        if (loan.getStatus() == LoanStatus.RETURNED && daysLate(loan.getDueDate(), loan.getReturnDate()) > 0) {
-            return fines.findByLoanId(loan.getId())
-                    .map(f -> new LoanFine(f.getAmount(), policy.currency(), f.getStatus(), f.outstanding()))
-                    .orElse(null);
+        if (!returnedLate.isEmpty()) {
+            for (Fine f : fines.findAllByLoanIdIn(returnedLate)) {
+                fees.put(f.getLoan().getId(), new LoanFine(f.getAmount(), policy.currency(), f.getStatus(), f.outstanding()));
+            }
         }
-        return null;
+        return fees;
     }
 
     /**
@@ -150,11 +163,13 @@ public class FineService {
     public MyFines mine(Long memberId) {
         long balance = fines.sumUnpaidByMember(memberId);
         return new MyFines(balance, policy.currency(), policy.blocks(balance), policy.blockAt(),
-                fines.findAllByMemberIdAndLoanDeletedFalseOrderByIdDesc(memberId).stream().map(this::view).toList());
+                views(fines.findAllByMemberIdAndLoanDeletedFalseOrderByIdDesc(memberId)));
     }
 
     public PageResponse<FineResponse> search(String q, FineStatus status, Pageable pageable) {
-        return PageResponse.of(fines.search(SearchPatterns.contains(q), status, pageable).map(this::view));
+        org.springframework.data.domain.Page<Fine> page = fines.search(SearchPatterns.contains(q), status, pageable);
+        return PageResponse.of(new org.springframework.data.domain.PageImpl<>(views(page.getContent()),
+                page.getPageable(), page.getTotalElements()));
     }
 
     public long unpaidTotal() {
@@ -238,6 +253,19 @@ public class FineService {
 
     private FineResponse view(Fine fine) {
         return FineResponse.from(fine, policy.currency(), paymentsOf(fine.getId()));
+    }
+
+    /** {@link #view} for a whole list, with one query for all their payments. */
+    private List<FineResponse> views(List<Fine> list) {
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        java.util.Map<Long, List<FineDtos.PaymentView>> byFine = new java.util.HashMap<>();
+        for (FinePayment p : payments.findAllByFineIdInOrderByIdAsc(list.stream().map(Fine::getId).toList())) {
+            byFine.computeIfAbsent(p.getFine().getId(), id -> new java.util.ArrayList<>())
+                    .add(new FineDtos.PaymentView(p.getAmount(), p.getPaidAt(), p.getRecordedBy()));
+        }
+        return list.stream().map(f -> FineResponse.from(f, policy.currency(), byFine.getOrDefault(f.getId(), List.of()))).toList();
     }
 
     /** Every payment towards the fine, oldest first. */
