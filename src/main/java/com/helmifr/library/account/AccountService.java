@@ -38,6 +38,7 @@ public class AccountService {
     private final PasswordEncoder passwordEncoder;
     private final DemoProperties demo;
     private final Clock clock;
+    private final PasswordResetTokenRepository resetTokens;
 
     // ---- Registration --------------------------------------------------------------------------
 
@@ -116,7 +117,13 @@ public class AccountService {
     public ProfileResponse updateProfile(Long accountId, ProfileUpdateRequest request) {
         UserAccount account = require(accountId);
         account.setDisplayName(request.displayName().trim());
-        account.setEmail(normalizeEmail(request.email()));
+        String email = normalizeEmail(request.email());
+        if (!email.equals(account.getEmail())) {
+            // Links already emailed went to the old address: they must not keep working after the change.
+            resetTokens.deleteAllForAccount(account.getId());
+            Audit.event("EMAIL_CHANGED", "username={} pendingResetLinksCancelled=true", account.getUsername());
+        }
+        account.setEmail(email);
         Member member = account.getMember();
         if (member != null) {
             member.setName(account.getDisplayName());

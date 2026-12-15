@@ -115,6 +115,36 @@ class PasswordResetTest {
     }
 
     @Test
+    @DisplayName("changing the account's email cancels the links already sent to the old address")
+    void emailChangeCancelsLinks() throws Exception {
+        String profile = "{\"displayName\": \"Siti\", \"email\": \"%s\"}";
+        ask(siti.getUsername());
+        String sentBefore = linkFor(siti);
+
+        api.as(siti).put("/api/profile", profile.formatted(siti.getEmail().toUpperCase())).andExpect(status().isOk());
+        ask(siti.getUsername());
+        String stillValid = linkFor(siti);
+        api.as(siti).put("/api/profile", profile.formatted("siti.new@example.org")).andExpect(status().isOk());
+
+        reset(sentBefore, NEW_PASSWORD).andExpect(status().isBadRequest());
+        reset(stillValid, NEW_PASSWORD).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.token").value("This link is invalid or has expired. Ask for a new one."));
+        assertThat(tokens.findAll()).noneMatch(t -> t.getAccountId().equals(siti.getId()));
+    }
+
+    @Test
+    @DisplayName("saving the profile with the same email keeps a link that was sent")
+    void sameEmailKeepsLink() throws Exception {
+        ask(siti.getUsername());
+        String token = linkFor(siti);
+
+        api.as(siti).put("/api/profile", "{\"displayName\": \"Siti R\", \"email\": \"%s\"}"
+                .formatted(siti.getEmail().toUpperCase())).andExpect(status().isOk());
+
+        reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
+    }
+
+    @Test
     @DisplayName("a link is valid for 30 minutes, and only the latest link works")
     void expiryAndLatestOnly() throws Exception {
         ask(siti.getUsername());
