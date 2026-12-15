@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 275 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 275 backend test methods (parameterised ones run once per case), 179 frontend tests, 21 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -906,6 +906,12 @@ creates its own uniquely named data through the API, then works through the UI.
 - the password reset pages are accessible
 - customer pages are accessible
 - librarian pages are accessible
+
+### `e2e/tests/accounts.spec.js`
+
+- a new visitor registers online, is signed in and gets a library card
+- a member with a card from the desk links it online and sees the loans recorded at the desk
+- a member who forgot their password gets a link by email and chooses a new one
 
 ### `e2e/tests/borrowing.spec.js`
 

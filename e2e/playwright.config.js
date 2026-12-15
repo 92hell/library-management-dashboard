@@ -1,8 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // The app under test: the jar built by `mvn -Pfullstack package`, on an in-memory H2 database
-// (fresh every run) with a known first-librarian password. Reminder jobs are off.
+// (fresh every run) with a known first-librarian password. Reminder jobs are off. Email goes to a
+// fake SMTP server started next to it, so password reset by email can be tested.
 const port = process.env.E2E_PORT ?? '8099';
+// The fake mail server (fake-smtp.mjs): the app sends email to it, tests read it over HTTP.
+const smtpPort = process.env.E2E_SMTP_PORT ?? '2525';
+export const MAILBOX_URL = `http://localhost:${process.env.E2E_MAILBOX_PORT ?? '8098'}`;
 export const LIBRARIAN = { username: 'librarian', password: 'e2e-librarian-password' };
 
 export default defineConfig({
@@ -36,7 +40,12 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
+  webServer: [{
+    command: 'node fake-smtp.mjs',
+    url: `${MAILBOX_URL}/health`,
+    reuseExistingServer: !process.env.CI,
+    env: { E2E_SMTP_PORT: smtpPort, E2E_MAILBOX_PORT: new URL(MAILBOX_URL).port },
+  }, {
     command: 'java -jar ../target/library-dashboard-*.jar',
     url: `http://localhost:${port}/actuator/health`,
     timeout: 120_000,
@@ -55,6 +64,12 @@ export default defineConfig({
       LOGGING_FILE_PATH: 'logs',
       // The journeys register many customers from this one machine.
       LIBRARY_SECURITY_MAX_SIGNUPS_PER_HOUR: '1000',
+      NOTIFY_EMAIL_ENABLED: 'true',
+      SPRING_MAIL_HOST: 'localhost',
+      SPRING_MAIL_PORT: smtpPort,
+      MAIL_SMTP_AUTH: 'false',
+      MAIL_STARTTLS: 'false',
+      APP_BASE_URL: `http://localhost:${port}`,
     },
-  },
+  }],
 });
