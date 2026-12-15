@@ -75,22 +75,30 @@ public class LoanReminderJob {
         return true;
     }
 
+    /**
+     * Each notice is recorded with a targeted update before it is sent, and only sent when that
+     * update still matched: the loans are read without their book's lock, so saving the whole loan
+     * here could undo a return or renewal made at the desk while the run was going.
+     */
     @Transactional
     public void sendReminders(LocalDate today) {
-        List<Loan> dueSoon = loans.findDueSoonNotYetNotified(today, today.plusDays(policy.dueSoonDays()));
-        for (Loan loan : dueSoon) {
-            notifications.notifyMember(loan.getMember().getId(), NotificationType.DUE_SOON, LoanService.MY_LOANS_LINK,
-                    "\"{0}\" is due on {1}.", loan.getBook().getTitle(), loan.getDueDate());
-            loan.setDueSoonNotified(true);
+        int dueSoon = 0;
+        for (Loan loan : loans.findDueSoonNotYetNotified(today, today.plusDays(policy.dueSoonDays()))) {
+            if (loans.markDueSoonNotified(loan.getId(), loan.getDueDate()) == 1) {
+                notifications.notifyMember(loan.getMember().getId(), NotificationType.DUE_SOON, LoanService.MY_LOANS_LINK,
+                        "\"{0}\" is due on {1}.", loan.getBook().getTitle(), loan.getDueDate());
+                dueSoon++;
+            }
         }
-        List<Loan> overdue = loans.findOverdueNotYetNotified(today);
-        for (Loan loan : overdue) {
-            notifications.notifyMember(loan.getMember().getId(), NotificationType.OVERDUE, LoanService.MY_LOANS_LINK,
-                    "\"{0}\" was due on {1}. Please return it as soon as possible.", loan.getBook().getTitle(),
-                    loan.getDueDate());
-            loan.setOverdueNotified(true);
-            loan.setDueSoonNotified(true);
+        int overdue = 0;
+        for (Loan loan : loans.findOverdueNotYetNotified(today)) {
+            if (loans.markOverdueNotified(loan.getId(), loan.getDueDate()) == 1) {
+                notifications.notifyMember(loan.getMember().getId(), NotificationType.OVERDUE, LoanService.MY_LOANS_LINK,
+                        "\"{0}\" was due on {1}. Please return it as soon as possible.", loan.getBook().getTitle(),
+                        loan.getDueDate());
+                overdue++;
+            }
         }
-        log.info("Loan reminders for {}: {} due soon, {} overdue", today, dueSoon.size(), overdue.size());
+        log.info("Loan reminders for {}: {} due soon, {} overdue", today, dueSoon, overdue);
     }
 }

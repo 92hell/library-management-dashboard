@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 276 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 288 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -32,6 +32,10 @@ live in `support/`.
 
 - asking by username or by email sends a link; the answer is the same when no account matches
 - the link sets a new password once: the old password and the link stop working, and other sessions end
+- changing the account's email cancels the links already sent to the old address
+- a librarian changing the email on the member's card at the desk also cancels the links already sent
+- after the desk changed the card's email, saving the profile with the account's old email cancels the links sent to the card's
+- saving the profile with the same email keeps a link that was sent
 - a link is valid for 30 minutes, and only the latest link works
 - only a hash of the link is stored, so a copy of the database cannot be used to reset a password
 - the new password must be at least 10 characters; the link still works after a refusal
@@ -419,6 +423,10 @@ live in `support/`.
 
 - the nightly run expires an uncollected hold once, saves it, and passes the copy on
 - the nightly run records that a due-soon reminder was sent, so it is sent once
+- the nightly card-expiry run records the reminder, so a member is reminded once, not every day
+- a book returned at the desk while the reminder run is sending stays returned
+- a loan renewed while the reminder run is sending keeps its new due date and is reminded before it
+- a library card renewed while the card reminder run is sending keeps its new expiry date
 - two librarians approving two requests for the last copy at once: one is set aside, one queued
 - paying and waiving the same fee at once: only one wins
 - a request made while its member record is merged away waits, then is refused: no loan is left on the removed record
@@ -486,6 +494,18 @@ live in `support/`.
 - after 5 failures from one address, even the right password is refused (429)
 - failed and successful logins are written to the audit log (never the password)
 - a username with line breaks cannot forge extra audit-log lines
+
+### Rate limits under simultaneous requests
+`src/test/java/com/helmifr/library/security/RateLimitRaceTest.java`
+
+- password reset: never more than 5 requests an hour from one address, even all at once
+- password reset: never more than 3 links an hour to one account, even all at once
+- sign-ups: at most the hourly number from one address, even all at once; a refused one is given back
+
+### Sign-up limit under simultaneous requests (no test transaction)
+`src/test/java/com/helmifr/library/security/SignUpRaceTest.java`
+
+- 8 sign-ups from one address at the same moment: 3 accounts are created, the rest are refused
 
 ### IntegrationTest
 `src/test/java/com/helmifr/library/support/IntegrationTest.java`
@@ -650,8 +670,6 @@ live in `support/`.
 
 ### `frontend/src/pages/CatalogueFilters.test.jsx`
 
-- ?
-
 **Catalogue filters**
 
 - sorts by title by default and narrows by category, author and what is on the shelf
@@ -771,7 +789,6 @@ live in `support/`.
 
 **Loan desk: after an action**
 
-- ?
 - stays on the same page after a renewal, which leaves the loan in the list
 - steps back a page when the last loan on it leaves the filter, and focuses the page heading
 - announces a desk return in a live region, and clears it when the next action starts or fails
