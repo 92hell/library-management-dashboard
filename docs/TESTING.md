@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 288 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 290 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -479,6 +479,8 @@ live in `support/`.
 - 5 failures for one username from one address block that pair only
 - one address trying many usernames (password spraying) is blocked as a whole
 - memory stays bounded when an attacker sprays unique usernames
+- IPv6: a visitor's whole /64 counts as one address, so rotating addresses within it does not escape the limits
+- IPv4, IPv4-mapped IPv6 and unparseable addresses are each still counted on their own
 
 ### Login flow as a browser does it
 `src/test/java/com/helmifr/library/security/LoginFlowTest.java`
