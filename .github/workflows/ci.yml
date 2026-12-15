@@ -54,6 +54,33 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  docker-image:
+    # The image Render builds from the Dockerfile: it must build, start with the demo's settings
+    # (render.yaml) and answer its health check, so a broken deploy shows up here, not on Render.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t library-dashboard:ci .
+      - name: Start it as Render does and wait for the health check
+        run: |
+          docker run -d --name app -p 8080:8080 \
+            -e SPRING_PROFILES_ACTIVE=h2 -e DEMO_MODE=true -e LIBRARIAN_PASSWORD=ci-only-password \
+            library-dashboard:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/actuator/health | grep -q '"UP"'; then
+              curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+              echo "Up after about $((i * 3)) seconds"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "The container did not become healthy in 3 minutes"
+          exit 1
+      - name: Container log
+        if: always()
+        run: docker logs app || true
+
   wake-page:
     # The page that wakes the sleeping demo (wake/): plain JavaScript, Node's own test runner.
     runs-on: ubuntu-latest

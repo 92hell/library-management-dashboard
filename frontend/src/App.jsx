@@ -1,32 +1,51 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth';
+import { Loading } from './components/Feedback';
 import Layout from './components/Layout';
 import RequireAuth from './components/RequireAuth';
 import RequireRole from './components/RequireRole';
-import AuthorEdit from './pages/AuthorEdit';
-import AuthorList from './pages/AuthorList';
-import BookDetail from './pages/BookDetail';
-import BookEdit from './pages/BookEdit';
-import BookList from './pages/BookList';
-import BorrowedBookEdit from './pages/BorrowedBookEdit';
-import BorrowedBookList from './pages/BorrowedBookList';
-import CardPrintPage from './pages/CardPrintPage';
-import Catalogue from './pages/Catalogue';
-import FineList from './pages/FineList';
-import ForgotPassword from './pages/ForgotPassword';
 import Home from './pages/Home';
 import Login from './pages/Login';
-import MemberEdit from './pages/MemberEdit';
-import MemberList from './pages/MemberList';
-import MyLoans from './pages/MyLoans';
-import Notifications from './pages/Notifications';
-import Profile from './pages/Profile';
-import ReceiptPage from './pages/ReceiptPage';
-import Register from './pages/Register';
-import ReportsPage from './pages/ReportsPage';
-import ResetPassword from './pages/ResetPassword';
-import Users from './pages/Users';
-import VerifyReceipt from './pages/VerifyReceipt';
+
+/**
+ * A page loaded on first use, in its own file, so the first visit downloads only the sign-in page,
+ * the home page and the app's frame. While the page's file loads, the page area shows a spinner
+ * (the menu stays).
+ */
+function lazyPage(load) {
+  const Page = lazy(load);
+  return function LazyPage(props) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Page {...props} />
+      </Suspense>
+    );
+  };
+}
+
+const AuthorEdit = lazyPage(() => import('./pages/AuthorEdit'));
+const AuthorList = lazyPage(() => import('./pages/AuthorList'));
+const BookDetail = lazyPage(() => import('./pages/BookDetail'));
+const BookEdit = lazyPage(() => import('./pages/BookEdit'));
+const BookList = lazyPage(() => import('./pages/BookList'));
+const BorrowedBookEdit = lazyPage(() => import('./pages/BorrowedBookEdit'));
+const BorrowedBookList = lazyPage(() => import('./pages/BorrowedBookList'));
+const CardPrintPage = lazyPage(() => import('./pages/CardPrintPage'));
+const Catalogue = lazyPage(() => import('./pages/Catalogue'));
+const FineList = lazyPage(() => import('./pages/FineList'));
+const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
+const MemberEdit = lazyPage(() => import('./pages/MemberEdit'));
+const MemberList = lazyPage(() => import('./pages/MemberList'));
+const MyLoans = lazyPage(() => import('./pages/MyLoans'));
+const Notifications = lazyPage(() => import('./pages/Notifications'));
+const Profile = lazyPage(() => import('./pages/Profile'));
+const ReceiptPage = lazyPage(() => import('./pages/ReceiptPage'));
+const Register = lazyPage(() => import('./pages/Register'));
+const ReportsPage = lazyPage(() => import('./pages/ReportsPage'));
+const ResetPassword = lazyPage(() => import('./pages/ResetPassword'));
+const Users = lazyPage(() => import('./pages/Users'));
+const VerifyReceipt = lazyPage(() => import('./pages/VerifyReceipt'));
 
 const Librarian = () => (
   <RequireRole role="LIBRARIAN">

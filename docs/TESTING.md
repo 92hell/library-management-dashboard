@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 275 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 291 backend test methods (parameterised ones run once per case), 183 frontend tests, 21 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -32,6 +32,10 @@ live in `support/`.
 
 - asking by username or by email sends a link; the answer is the same when no account matches
 - the link sets a new password once: the old password and the link stop working, and other sessions end
+- changing the account's email cancels the links already sent to the old address
+- a librarian changing the email on the member's card at the desk also cancels the links already sent
+- after the desk changed the card's email, saving the profile with the account's old email cancels the links sent to the card's
+- saving the profile with the same email keeps a link that was sent
 - a link is valid for 30 minutes, and only the latest link works
 - only a hash of the link is stored, so a copy of the database cannot be used to reset a password
 - the new password must be at least 10 characters; the link still works after a refusal
@@ -146,6 +150,11 @@ live in `support/`.
 
 - built assets are gzipped and cached for a year
 - the page itself is gzipped but always revalidated, so deploys show up at once
+
+### A record locked by another change: try again
+`src/test/java/com/helmifr/library/common/LockFailureAnswerTest.java`
+
+- indonesian: {0}
 
 ### Phone number matching
 `src/test/java/com/helmifr/library/common/PhoneNumbersTest.java`
@@ -275,6 +284,11 @@ live in `support/`.
 - a returned copy skips a member blocked by fines (they keep their place) and goes to the next in line
 - once a skipped member pays, the next free copy is set aside for them
 - a request from a member who is blocked by fines cannot be approved
+
+### Lists of loans and fines: queries do not grow with the number of rows
+`src/test/java/com/helmifr/library/loan/ListQueryCountTest.java`
+
+- queriesDoNotGrowWithRows: {0}
 
 ### My loans: what needs attention first
 `src/test/java/com/helmifr/library/loan/MyLoansOrderTest.java`
@@ -414,6 +428,10 @@ live in `support/`.
 
 - the nightly run expires an uncollected hold once, saves it, and passes the copy on
 - the nightly run records that a due-soon reminder was sent, so it is sent once
+- the nightly card-expiry run records the reminder, so a member is reminded once, not every day
+- a book returned at the desk while the reminder run is sending stays returned
+- a loan renewed while the reminder run is sending keeps its new due date and is reminded before it
+- a library card renewed while the card reminder run is sending keeps its new expiry date
 - two librarians approving two requests for the last copy at once: one is set aside, one queued
 - paying and waiving the same fee at once: only one wins
 - a request made while its member record is merged away waits, then is refused: no loan is left on the removed record
@@ -466,6 +484,8 @@ live in `support/`.
 - 5 failures for one username from one address block that pair only
 - one address trying many usernames (password spraying) is blocked as a whole
 - memory stays bounded when an attacker sprays unique usernames
+- IPv6: a visitor's whole /64 counts as one address, so rotating addresses within it does not escape the limits
+- IPv4, IPv4-mapped IPv6 and unparseable addresses are each still counted on their own
 
 ### Login flow as a browser does it
 `src/test/java/com/helmifr/library/security/LoginFlowTest.java`
@@ -481,6 +501,18 @@ live in `support/`.
 - after 5 failures from one address, even the right password is refused (429)
 - failed and successful logins are written to the audit log (never the password)
 - a username with line breaks cannot forge extra audit-log lines
+
+### Rate limits under simultaneous requests
+`src/test/java/com/helmifr/library/security/RateLimitRaceTest.java`
+
+- password reset: never more than 5 requests an hour from one address, even all at once
+- password reset: never more than 3 links an hour to one account, even all at once
+- sign-ups: at most the hourly number from one address, even all at once; a refused one is given back
+
+### Sign-up limit under simultaneous requests (no test transaction)
+`src/test/java/com/helmifr/library/security/SignUpRaceTest.java`
+
+- 8 sign-ups from one address at the same moment: 3 accounts are created, the rest are refused
 
 ### IntegrationTest
 `src/test/java/com/helmifr/library/support/IntegrationTest.java`
@@ -541,6 +573,13 @@ live in `support/`.
 - explains that registration is off instead of showing the form
 - demo accounts see their profile but cannot edit it or change the password
 - hides account administration from the demo librarian
+
+### `frontend/src/components/ErrorBoundary.test.jsx`
+
+**A page that fails to render**
+
+- shows a message and a reload button inside the page, and keeps the menu
+- says the same in Bahasa Indonesia
 
 ### `frontend/src/components/Feedback.test.jsx`
 
@@ -604,6 +643,15 @@ live in `support/`.
 - points to a large preview image at the public address (filled in at build time)
 - has a 1200 x 630 PNG image small enough for WhatsApp (under 300 KB)
 
+### `frontend/src/notifications.test.jsx`
+
+**Unread notification count**
+
+- is fetched on opening and every minute while the page is visible
+- is not polled while the tab is hidden, so an idle tab neither keeps the session alive nor wakes the server
+- is refreshed at once when the tab is shown again, then every minute
+- opened in a background tab, waits until the tab is shown
+
 ### `frontend/src/pages/AccountPages.test.jsx`
 
 **Profile page**
@@ -644,8 +692,6 @@ live in `support/`.
 - shows why a lookup failed
 
 ### `frontend/src/pages/CatalogueFilters.test.jsx`
-
-- ?
 
 **Catalogue filters**
 
@@ -766,7 +812,6 @@ live in `support/`.
 
 **Loan desk: after an action**
 
-- ?
 - stays on the same page after a renewal, which leaves the loan in the list
 - steps back a page when the last loan on it leaves the filter, and focuses the page heading
 - announces a desk return in a live region, and clears it when the next action starts or fails
@@ -906,6 +951,12 @@ creates its own uniquely named data through the API, then works through the UI.
 - the password reset pages are accessible
 - customer pages are accessible
 - librarian pages are accessible
+
+### `e2e/tests/accounts.spec.js`
+
+- a new visitor registers online, is signed in and gets a library card
+- a member with a card from the desk links it online and sees the loans recorded at the desk
+- a member who forgot their password gets a link by email and chooses a new one
 
 ### `e2e/tests/borrowing.spec.js`
 
