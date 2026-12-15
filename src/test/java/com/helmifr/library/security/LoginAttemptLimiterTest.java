@@ -66,5 +66,6 @@ class LoginAttemptLimiterTest {
         assertThat(LoginAttemptLimiter.groupOf("fe80::1%eth0")).isEqualTo("fe80:0:0:0::/64");
         assertThat(LoginAttemptLimiter.groupOf("not-an-address.example")).isEqualTo("not-an-address.example");
         assertThat(LoginAttemptLimiter.groupOf("unknown")).isEqualTo("unknown");
+        assertThat(LoginAttemptLimiter.groupOf(".1:2")).as("not an address literal: never looked up").isEqualTo(".1:2");
     }
 }

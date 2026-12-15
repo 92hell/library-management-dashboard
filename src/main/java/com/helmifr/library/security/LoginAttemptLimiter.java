@@ -35,7 +35,7 @@ public class LoginAttemptLimiter {
     private static final Duration LOCKOUT = Duration.ofMinutes(5);
     private static final int DEFAULT_MAX_TRACKED = 10_000;
     /** Only these characters are parsed as an address literal, so parsing can never look up a host name. */
-    private static final Pattern IPV6_LITERAL = Pattern.compile("[0-9A-Fa-f:.]+(%[0-9A-Za-z._-]+)?");
+    private static final Pattern IPV6_LITERAL = Pattern.compile("[0-9A-Fa-f:][0-9A-Fa-f:.]*(%[0-9A-Za-z._-]+)?");
 
     private final Clock clock;
     private final Map<String, Attempts> attempts;
