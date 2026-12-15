@@ -29,7 +29,6 @@ Items marked *(hook ready)* already have an extension point in the code.
 - Registration: verify email ownership (removes the last difference between "created" and
   "refused" for someone else's email, and stops the email channel being used to mail arbitrary
   addresses); CAPTCHA if sign-up abuse appears
-- Drop the `minimatch` override in `frontend/package.json` once eslint depends on minimatch 11+
 
 ## Platform
 
