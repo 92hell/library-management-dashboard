@@ -61,6 +61,12 @@ class JobsAndRacesTest {
     @Autowired TransactionTemplate tx;
     @Autowired com.helmifr.library.member.MemberMerge memberMerge;
     @Autowired com.helmifr.library.loan.MyLoanService myLoans;
+    @Autowired com.helmifr.library.member.MemberCardReminderJob cardReminders;
+    @Autowired com.helmifr.library.member.MemberRepository members;
+    @Autowired com.helmifr.library.notification.NotificationRepository notificationRepo;
+    @Autowired com.helmifr.library.member.MemberCards memberCards;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    com.helmifr.library.notification.NotificationService notificationService;
 
     @AfterAll
     static void stop() {
@@ -107,6 +113,91 @@ class JobsAndRacesTest {
         job.run();
 
         assertThat(loans.findById(loan.getId()).orElseThrow().isDueSoonNotified()).isTrue();
+    }
+
+    @Test
+    @DisplayName("the nightly card-expiry run records the reminder, so a member is reminded once, not every day")
+    void scheduledCardReminder() {
+        com.helmifr.library.account.UserAccount account = data.customer("Card Expiring " + System.nanoTime());
+        Long memberId = account.getMember().getId();
+        LocalDate expiry = TODAY.plusDays(10);
+        tx.executeWithoutResult(s -> members.findById(memberId).orElseThrow().setCardExpiresOn(expiry));
+
+        cardReminders.run();
+        cardReminders.run();
+
+        assertThat(members.findById(memberId).orElseThrow().getCardReminderSentFor()).isEqualTo(expiry);
+        assertThat(notificationRepo.findAll()).filteredOn(n -> n.getUserId().equals(account.getId())
+                && n.getType() == com.helmifr.library.notification.NotificationType.CARD_EXPIRING).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("a book returned at the desk while the reminder run is sending stays returned")
+    void returnDuringReminders() throws Exception {
+        Loan loan = data.activeLoan(data.book("Returned Mid-Run " + System.nanoTime()), data.member("Returning Reader"),
+                TODAY.minusDays(13), TODAY.plusDays(1));
+
+        whileReminderRunIsOpen(() -> loanService.markReturned(loan.getId()));
+
+        Loan after = loans.findById(loan.getId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(LoanStatus.RETURNED);
+        assertThat(after.getReturnDate()).isEqualTo(TODAY);
+    }
+
+    @Test
+    @DisplayName("a loan renewed while the reminder run is sending keeps its new due date and is reminded before it")
+    void renewalDuringReminders() throws Exception {
+        Loan loan = data.activeLoan(data.book("Renewed Mid-Run " + System.nanoTime()), data.member("Renewing Reader"),
+                TODAY.minusDays(13), TODAY.plusDays(1));
+
+        whileReminderRunIsOpen(() -> loanService.renew(loan.getId()));
+
+        Loan after = loans.findById(loan.getId()).orElseThrow();
+        assertThat(after.getDueDate()).isAfter(TODAY.plusDays(1));
+        assertThat(after.getRenewalCount()).isEqualTo(1);
+        assertThat(after.isDueSoonNotified()).as("the reminder was for the old due date").isFalse();
+    }
+
+    @Test
+    @DisplayName("a library card renewed while the card reminder run is sending keeps its new expiry date")
+    void cardRenewalDuringReminders() throws Exception {
+        Member member = data.member("Renewing Card " + System.nanoTime());
+        LocalDate expiry = TODAY.plusDays(10);
+        tx.executeWithoutResult(s -> members.findById(member.getId()).orElseThrow().setCardExpiresOn(expiry));
+        CountDownLatch runIsOpen = new CountDownLatch(1);
+
+        Future<?> run = POOL.submit(() -> tx.executeWithoutResult(s -> {
+            cardReminders.remind(TODAY);
+            runIsOpen.countDown();
+            sleep(1500);
+        }));
+        runIsOpen.await(10, TimeUnit.SECONDS);
+        Future<?> renewal = POOL.submit(() -> tx.executeWithoutResult(s -> memberCards.renew(member.getId())));
+        run.get(20, TimeUnit.SECONDS);
+        renewal.get(20, TimeUnit.SECONDS);
+
+        assertThat(members.findById(member.getId()).orElseThrow().getCardExpiresOn()).isEqualTo(expiry.plusMonths(12));
+    }
+
+    /**
+     * Runs the loan reminders and, while the run is sending its first notice (after it has read the
+     * loans, before its transaction ends), does {@code desk} in another transaction.
+     */
+    private void whileReminderRunIsOpen(Runnable desk) throws Exception {
+        CountDownLatch runIsSending = new CountDownLatch(1);
+        org.mockito.Mockito.doAnswer(call -> {
+            runIsSending.countDown();
+            sleep(1500);
+            return call.callRealMethod();
+        }).when(notificationService).notifyMember(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(com.helmifr.library.notification.NotificationType.DUE_SOON),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(Object[].class));
+        Future<?> run = POOL.submit(() -> tx.executeWithoutResult(s -> job.sendReminders(TODAY)));
+        runIsSending.await(10, TimeUnit.SECONDS);
+        Future<?> deskWork = POOL.submit(() -> tx.executeWithoutResult(s -> desk.run()));
+        run.get(20, TimeUnit.SECONDS);
+        deskWork.get(20, TimeUnit.SECONDS);
     }
 
     @Test

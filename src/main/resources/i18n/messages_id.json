@@ -50,6 +50,7 @@
   "The ISBN lookup is busy. Please try again in a moment.": "Pencarian ISBN sedang sibuk. Silakan coba lagi sebentar lagi.",
   "The ISBN lookup was interrupted.": "Pencarian ISBN terputus.",
   "The change conflicts with existing data": "Perubahan ini bertentangan dengan data yang sudah ada",
+  "Someone else is changing the same record. Please try again in a moment.": "Data yang sama sedang diubah orang lain. Silakan coba lagi sebentar lagi.",
   "The late fee for this loan was already paid; a correction cannot change it.": "Denda keterlambatan untuk peminjaman ini sudah lunas; koreksi tidak dapat mengubahnya.",
   "The late fee for this loan was already waived; a correction cannot change it.": "Denda keterlambatan untuk peminjaman ini sudah dihapuskan; koreksi tidak dapat mengubahnya.",
   "The member's card is inactive.": "Kartu perpustakaan anggota ini nonaktif.",

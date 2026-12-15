@@ -41,6 +41,27 @@ public class HourlyCounter {
         events.computeIfAbsent(key, k -> new ArrayDeque<>()).addLast(clock.instant());
     }
 
+    /**
+     * Checks the limit and counts the event in one step: true (and counted) while the key is under
+     * its limit, false (and not counted) once it has reached it. Use this instead of isBlocked
+     * followed by record, which lets simultaneous requests all pass the check before any is counted.
+     */
+    public synchronized boolean tryAcquire(String key) {
+        if (isBlocked(key)) {
+            return false;
+        }
+        record(key);
+        return true;
+    }
+
+    /** Gives back the most recent event of this key (one counted by tryAcquire that did not happen). */
+    public synchronized void release(String key) {
+        Deque<Instant> times = events.get(key);
+        if (times != null) {
+            times.pollLast();
+        }
+    }
+
     private Deque<Instant> recent(String key) {
         Deque<Instant> times = events.get(key);
         if (times == null) {
