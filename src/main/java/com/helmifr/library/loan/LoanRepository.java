@@ -119,6 +119,22 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
             + " AND l.overdueNotified = false AND l.dueDate < :today")
     List<Loan> findOverdueNotYetNotified(@Param("today") LocalDate today);
 
+    /**
+     * Records that the due-soon notice was sent, but only while the loan is still active with this
+     * due date and not yet reminded. A targeted update, so a return or renewal made meanwhile at the
+     * desk is never overwritten; returns 1 when marked (send the notice), 0 when not.
+     */
+    @Modifying
+    @Query("UPDATE Loan l SET l.dueSoonNotified = true WHERE l.id = :id AND l.deleted = false AND l.status = " + ACTIVE
+            + " AND l.dueDate = :dueDate AND l.dueSoonNotified = false")
+    int markDueSoonNotified(@Param("id") Long id, @Param("dueDate") LocalDate dueDate);
+
+    /** As {@link #markDueSoonNotified}, for the overdue notice (which also covers the due-soon one). */
+    @Modifying
+    @Query("UPDATE Loan l SET l.overdueNotified = true, l.dueSoonNotified = true WHERE l.id = :id AND l.deleted = false"
+            + " AND l.status = " + ACTIVE + " AND l.dueDate = :dueDate AND l.overdueNotified = false")
+    int markOverdueNotified(@Param("id") Long id, @Param("dueDate") LocalDate dueDate);
+
     long countByStatusAndDeletedFalse(LoanStatus status);
 
     // ---- Holds queue ---------------------------------------------------------------------------
