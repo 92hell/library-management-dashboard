@@ -1,0 +1,92 @@
+[
+  {
+    "head": "fix/card-reminder-transaction",
+    "base": "main",
+    "title": "Save the card-expiry reminder mark when the nightly job runs",
+    "body_file": "fix-card-reminder-transaction.md"
+  },
+  {
+    "head": "fix/reminder-lost-updates",
+    "base": "fix/card-reminder-transaction",
+    "title": "Keep the reminder jobs from undoing desk returns and renewals",
+    "body_file": "fix-reminder-lost-updates.md"
+  },
+  {
+    "head": "fix/pause-notification-polling",
+    "base": "main",
+    "title": "Stop polling the unread count while the tab is hidden",
+    "body_file": "fix-pause-notification-polling.md"
+  },
+  {
+    "head": "fix/atomic-rate-limits",
+    "base": "main",
+    "title": "Make the sign-up and password-reset limits hold under simultaneous requests",
+    "body_file": "fix-atomic-rate-limits.md"
+  },
+  {
+    "head": "fix/reset-links-on-email-change",
+    "base": "main",
+    "title": "Cancel pending password-reset links when the email changes",
+    "body_file": "fix-reset-links-on-email-change.md"
+  },
+  {
+    "head": "fix/lock-timeout-errors",
+    "base": "main",
+    "title": "Answer lock timeouts and deadlocks with a translated \"try again\"",
+    "body_file": "fix-lock-timeout-errors.md"
+  },
+  {
+    "head": "fix/ipv6-login-throttle",
+    "base": "main",
+    "title": "Count IPv6 visitors by their /64 for login throttling",
+    "body_file": "fix-ipv6-login-throttle.md"
+  },
+  {
+    "head": "perf/batch-loan-lookups",
+    "base": "main",
+    "title": "Look up queue positions, renewability and fees per list, not per row",
+    "body_file": "perf-batch-loan-lookups.md"
+  },
+  {
+    "head": "feat/error-boundary",
+    "base": "main",
+    "title": "Show a message instead of a blank screen when a page fails to render",
+    "body_file": "feat-error-boundary.md"
+  },
+  {
+    "head": "perf/route-code-splitting",
+    "base": "main",
+    "title": "Load each page's code on first use (React.lazy)",
+    "body_file": "perf-route-code-splitting.md"
+  },
+  {
+    "head": "ci/docker-build-and-dependabot",
+    "base": "main",
+    "title": "CI: build and start the Docker image; weekly Dependabot updates",
+    "body_file": "ci-docker-build-and-dependabot.md"
+  },
+  {
+    "head": "deps/patch-bumps",
+    "base": "main",
+    "title": "Patch-level dependency updates; drop the minimatch override",
+    "body_file": "deps-patch-bumps.md"
+  },
+  {
+    "head": "docs/test-counts",
+    "base": "main",
+    "title": "Fix the frontend test count and keep the README totals generated",
+    "body_file": "docs-test-counts.md"
+  },
+  {
+    "head": "e2e/account-journeys",
+    "base": "main",
+    "title": "E2E: journeys for registration, card linking and password reset",
+    "body_file": "e2e-account-journeys.md"
+  },
+  {
+    "head": "docs/proposals-2026-12",
+    "base": "main",
+    "title": "Proposals for the owner: policies, upgrades and feature ideas (no code)",
+    "body_file": "docs-proposals-2026-12.md"
+  }
+]
