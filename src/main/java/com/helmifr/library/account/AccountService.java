@@ -118,7 +118,11 @@ public class AccountService {
         UserAccount account = require(accountId);
         account.setDisplayName(request.displayName().trim());
         String email = normalizeEmail(request.email());
-        if (!email.equals(account.getEmail())) {
+        Member onCard = account.getMember();
+        // Customers' links go to the email on their card (which the desk may have changed since);
+        // librarians' to the account's. Either address changing cancels the links already sent.
+        String linksSentTo = onCard != null ? onCard.getEmail() : account.getEmail();
+        if (!email.equals(account.getEmail()) || !email.equals(linksSentTo)) {
             // Links already emailed went to the old address: they must not keep working after the change.
             resetTokens.deleteAllForAccount(account.getId());
             Audit.event("EMAIL_CHANGED", "username={} pendingResetLinksCancelled=true", account.getUsername());
