@@ -16,6 +16,8 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
 
     Optional<Fine> findByLoanId(Long loanId);
 
+    List<Fine> findAllByLoanIdIn(java.util.Collection<Long> loanIds);
+
     /** A member's fines; fines of deleted loans no longer count anywhere. */
     @EntityGraph(attributePaths = {"loan", "loan.book", "member"})
     List<Fine> findAllByMemberIdAndLoanDeletedFalseOrderByIdDesc(Long memberId);

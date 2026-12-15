@@ -128,6 +128,11 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
             + PENDING + ", " + WAITLISTED + ")")
     boolean anyoneWaitingFor(@Param("bookId") Long bookId);
 
+    /** Of the given books, those someone is waiting for (pending or queued); see anyoneWaitingFor. */
+    @Query("SELECT DISTINCT l.book.id FROM Loan l WHERE l.book.id IN :bookIds AND l.deleted = false AND l.status IN ("
+            + PENDING + ", " + WAITLISTED + ")")
+    List<Long> booksSomeoneIsWaitingFor(@Param("bookIds") Collection<Long> bookIds);
+
     @Query("SELECT COUNT(l) FROM Loan l WHERE l.book.id = :bookId AND l.deleted = false AND l.status IN ("
             + PENDING + ", " + WAITLISTED + ")")
     long countWaitingFor(@Param("bookId") Long bookId);
@@ -145,6 +150,11 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
     @Query("SELECT l FROM Loan l WHERE l.book.id = :bookId AND l.deleted = false AND l.status = " + WAITLISTED
             + " ORDER BY l.requestedAt ASC, l.id ASC")
     List<Loan> findQueue(@Param("bookId") Long bookId);
+
+    /** [loanId, bookId] of the queues of the given books, each queue in the order of findQueue. */
+    @Query("SELECT l.id, l.book.id FROM Loan l WHERE l.book.id IN :bookIds AND l.deleted = false AND l.status = "
+            + WAITLISTED + " ORDER BY l.book.id ASC, l.requestedAt ASC, l.id ASC")
+    List<Object[]> findQueues(@Param("bookIds") Collection<Long> bookIds);
 
     @EntityGraph(attributePaths = {"book", "member", "copy"})
     @Query("SELECT l FROM Loan l WHERE l.deleted = false AND l.status = " + READY + " AND l.readyUntil < :today")
