@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 275 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 276 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -146,6 +146,11 @@ live in `support/`.
 
 - built assets are gzipped and cached for a year
 - the page itself is gzipped but always revalidated, so deploys show up at once
+
+### A record locked by another change: try again
+`src/test/java/com/helmifr/library/common/LockFailureAnswerTest.java`
+
+- indonesian: {0}
 
 ### Phone number matching
 `src/test/java/com/helmifr/library/common/PhoneNumbersTest.java`
