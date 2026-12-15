@@ -119,6 +119,22 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
             + " AND l.overdueNotified = false AND l.dueDate < :today")
     List<Loan> findOverdueNotYetNotified(@Param("today") LocalDate today);
 
+    /**
+     * Records that the due-soon notice was sent, but only while the loan is still active with this
+     * due date and not yet reminded. A targeted update, so a return or renewal made meanwhile at the
+     * desk is never overwritten; returns 1 when marked (send the notice), 0 when not.
+     */
+    @Modifying
+    @Query("UPDATE Loan l SET l.dueSoonNotified = true WHERE l.id = :id AND l.deleted = false AND l.status = " + ACTIVE
+            + " AND l.dueDate = :dueDate AND l.dueSoonNotified = false")
+    int markDueSoonNotified(@Param("id") Long id, @Param("dueDate") LocalDate dueDate);
+
+    /** As {@link #markDueSoonNotified}, for the overdue notice (which also covers the due-soon one). */
+    @Modifying
+    @Query("UPDATE Loan l SET l.overdueNotified = true, l.dueSoonNotified = true WHERE l.id = :id AND l.deleted = false"
+            + " AND l.status = " + ACTIVE + " AND l.dueDate = :dueDate AND l.overdueNotified = false")
+    int markOverdueNotified(@Param("id") Long id, @Param("dueDate") LocalDate dueDate);
+
     long countByStatusAndDeletedFalse(LoanStatus status);
 
     // ---- Holds queue ---------------------------------------------------------------------------
@@ -127,6 +143,11 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
     @Query("SELECT COUNT(l) > 0 FROM Loan l WHERE l.book.id = :bookId AND l.deleted = false AND l.status IN ("
             + PENDING + ", " + WAITLISTED + ")")
     boolean anyoneWaitingFor(@Param("bookId") Long bookId);
+
+    /** Of the given books, those someone is waiting for (pending or queued); see anyoneWaitingFor. */
+    @Query("SELECT DISTINCT l.book.id FROM Loan l WHERE l.book.id IN :bookIds AND l.deleted = false AND l.status IN ("
+            + PENDING + ", " + WAITLISTED + ")")
+    List<Long> booksSomeoneIsWaitingFor(@Param("bookIds") Collection<Long> bookIds);
 
     @Query("SELECT COUNT(l) FROM Loan l WHERE l.book.id = :bookId AND l.deleted = false AND l.status IN ("
             + PENDING + ", " + WAITLISTED + ")")
@@ -145,6 +166,11 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
     @Query("SELECT l FROM Loan l WHERE l.book.id = :bookId AND l.deleted = false AND l.status = " + WAITLISTED
             + " ORDER BY l.requestedAt ASC, l.id ASC")
     List<Loan> findQueue(@Param("bookId") Long bookId);
+
+    /** [loanId, bookId] of the queues of the given books, each queue in the order of findQueue. */
+    @Query("SELECT l.id, l.book.id FROM Loan l WHERE l.book.id IN :bookIds AND l.deleted = false AND l.status = "
+            + WAITLISTED + " ORDER BY l.book.id ASC, l.requestedAt ASC, l.id ASC")
+    List<Object[]> findQueues(@Param("bookIds") Collection<Long> bookIds);
 
     @EntityGraph(attributePaths = {"book", "member", "copy"})
     @Query("SELECT l FROM Loan l WHERE l.deleted = false AND l.status = " + READY + " AND l.readyUntil < :today")

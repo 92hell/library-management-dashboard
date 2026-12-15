@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { setLanguage } from '../i18n';
@@ -66,7 +66,7 @@ describe('Choosing a new password from the emailed link', () => {
 
     renderApp('/reset-password?token=abc_DEF-123', { withLocation: true });
     const password = await screen.findByLabelText('New password');
-    expect(currentLocation()).toBe('/reset-password');
+    await waitFor(() => expect(currentLocation()).toBe('/reset-password'));
     await userEvent.type(password, 'a-brand-new-password');
     await userEvent.type(screen.getByLabelText('New password again'), 'a-brand-new-password');
     await userEvent.click(screen.getByRole('button', { name: 'Save new password' }));
