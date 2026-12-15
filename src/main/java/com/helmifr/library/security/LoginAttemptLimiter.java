@@ -1,11 +1,15 @@
 package com.helmifr.library.security;
 
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +21,8 @@ import org.springframework.stereotype.Component;
  *   <li>{@value #MAX_FAILURES_PER_ADDRESS} failures from one address, across any usernames
  *       (password spraying), lock the address.</li>
  * </ul>
+ * An IPv6 visitor is counted by their /64 network, not the single address: one home or phone line
+ * usually gets a whole /64, so rotating addresses within it must not reset the counters.
  * Locks last {@code LOCKOUT}. Other visitors are never affected. In memory and bounded (least
  * recently used entries are dropped), so it is per instance and resets on restart.
  */
@@ -28,6 +34,8 @@ public class LoginAttemptLimiter {
     private static final Duration WINDOW = Duration.ofMinutes(15);
     private static final Duration LOCKOUT = Duration.ofMinutes(5);
     private static final int DEFAULT_MAX_TRACKED = 10_000;
+    /** Only these characters are parsed as an address literal, so parsing can never look up a host name. */
+    private static final Pattern IPV6_LITERAL = Pattern.compile("[0-9A-Fa-f:.]+(%[0-9A-Za-z._-]+)?");
 
     private final Clock clock;
     private final Map<String, Attempts> attempts;
@@ -86,11 +94,33 @@ public class LoginAttemptLimiter {
     }
 
     private static String pairKey(String username, String remoteAddress) {
-        return "user:" + username.toLowerCase(Locale.ROOT) + "|" + remoteAddress;
+        return "user:" + username.toLowerCase(Locale.ROOT) + "|" + groupOf(remoteAddress);
     }
 
     private static String addressKey(String remoteAddress) {
-        return "addr:" + remoteAddress;
+        return "addr:" + groupOf(remoteAddress);
+    }
+
+    /**
+     * What the counters count by: an IPv6 address's /64 network (written "a:b:c:d::/64"), an IPv4
+     * address (also when written as IPv4-mapped IPv6) as it is, and anything else unchanged.
+     */
+    static String groupOf(String address) {
+        if (address == null || address.indexOf(':') < 0 || !IPV6_LITERAL.matcher(address).matches()) {
+            return address;
+        }
+        int zone = address.indexOf('%');
+        try {
+            InetAddress parsed = InetAddress.getByName(zone < 0 ? address : address.substring(0, zone));
+            if (!(parsed instanceof Inet6Address)) {
+                return parsed.getHostAddress(); // IPv4-mapped (::ffff:a.b.c.d)
+            }
+            byte[] b = parsed.getAddress();
+            return String.format("%x:%x:%x:%x::/64", ((b[0] & 0xff) << 8) | (b[1] & 0xff), ((b[2] & 0xff) << 8) | (b[3] & 0xff),
+                    ((b[4] & 0xff) << 8) | (b[5] & 0xff), ((b[6] & 0xff) << 8) | (b[7] & 0xff));
+        } catch (UnknownHostException e) {
+            return address;
+        }
     }
 
     private static final class Attempts {
