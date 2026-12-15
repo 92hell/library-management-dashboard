@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 290 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 291 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -284,6 +284,11 @@ live in `support/`.
 - a returned copy skips a member blocked by fines (they keep their place) and goes to the next in line
 - once a skipped member pays, the next free copy is set aside for them
 - a request from a member who is blocked by fines cannot be approved
+
+### Lists of loans and fines: queries do not grow with the number of rows
+`src/test/java/com/helmifr/library/loan/ListQueryCountTest.java`
+
+- queriesDoNotGrowWithRows: {0}
 
 ### My loans: what needs attention first
 `src/test/java/com/helmifr/library/loan/MyLoansOrderTest.java`
