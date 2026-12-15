@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 275 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 276 backend test methods (parameterised ones run once per case), 177 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -414,6 +414,7 @@ live in `support/`.
 
 - the nightly run expires an uncollected hold once, saves it, and passes the copy on
 - the nightly run records that a due-soon reminder was sent, so it is sent once
+- the nightly card-expiry run records the reminder, so a member is reminded once, not every day
 - two librarians approving two requests for the last copy at once: one is set aside, one queued
 - paying and waiving the same fee at once: only one wins
 - a request made while its member record is merged away waits, then is refused: no loan is left on the removed record

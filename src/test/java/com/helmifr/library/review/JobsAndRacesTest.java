@@ -61,6 +61,9 @@ class JobsAndRacesTest {
     @Autowired TransactionTemplate tx;
     @Autowired com.helmifr.library.member.MemberMerge memberMerge;
     @Autowired com.helmifr.library.loan.MyLoanService myLoans;
+    @Autowired com.helmifr.library.member.MemberCardReminderJob cardReminders;
+    @Autowired com.helmifr.library.member.MemberRepository members;
+    @Autowired com.helmifr.library.notification.NotificationRepository notificationRepo;
 
     @AfterAll
     static void stop() {
@@ -107,6 +110,22 @@ class JobsAndRacesTest {
         job.run();
 
         assertThat(loans.findById(loan.getId()).orElseThrow().isDueSoonNotified()).isTrue();
+    }
+
+    @Test
+    @DisplayName("the nightly card-expiry run records the reminder, so a member is reminded once, not every day")
+    void scheduledCardReminder() {
+        com.helmifr.library.account.UserAccount account = data.customer("Card Expiring " + System.nanoTime());
+        Long memberId = account.getMember().getId();
+        LocalDate expiry = TODAY.plusDays(10);
+        tx.executeWithoutResult(s -> members.findById(memberId).orElseThrow().setCardExpiresOn(expiry));
+
+        cardReminders.run();
+        cardReminders.run();
+
+        assertThat(members.findById(memberId).orElseThrow().getCardReminderSentFor()).isEqualTo(expiry);
+        assertThat(notificationRepo.findAll()).filteredOn(n -> n.getUserId().equals(account.getId())
+                && n.getType() == com.helmifr.library.notification.NotificationType.CARD_EXPIRING).hasSize(1);
     }
 
     @Test
