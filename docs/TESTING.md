@@ -7,7 +7,7 @@ Run everything: `mvn clean verify` (backend; add `-Pmariadb` to run it on MariaD
 `cd frontend && npm test` (frontend), and after `mvn -Pfullstack package` also
 `cd e2e && npm test` (end-to-end, in a real browser); `node --test wake/*.test.mjs` (wake-up page).
 
-Totals: 275 backend test methods (parameterised ones run once per case), 179 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
+Totals: 275 backend test methods (parameterised ones run once per case), 181 frontend tests, 18 end-to-end journeys, 6 wake-up page tests.
 
 ## Backend (JUnit, `src/test/java`)
 
@@ -541,6 +541,13 @@ live in `support/`.
 - explains that registration is off instead of showing the form
 - demo accounts see their profile but cannot edit it or change the password
 - hides account administration from the demo librarian
+
+### `frontend/src/components/ErrorBoundary.test.jsx`
+
+**A page that fails to render**
+
+- shows a message and a reload button inside the page, and keeps the menu
+- says the same in Bahasa Indonesia
 
 ### `frontend/src/components/Feedback.test.jsx`
 
