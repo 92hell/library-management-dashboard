@@ -136,19 +136,24 @@ public class AuthController {
         if (limiter.isBlocked("register", address)) {
             return problem(HttpStatus.TOO_MANY_REQUESTS, "Too many failed attempts. Try again in a few minutes.");
         }
-        if (signUps.isBlocked(address)) {
+        if (!signUps.tryReserve(address)) {
             Audit.event("REGISTER_LIMITED", "ip={}", address);
             return problem(HttpStatus.TOO_MANY_REQUESTS, "Too many new accounts from this network. Please try again later.");
         }
+        boolean created = false;
         try {
-            SessionUser created = accountService.register(registration);
-            signUps.recordSignUp(address);
-            return ResponseEntity.created(URI.create("/api/profile")).body(created);
+            SessionUser account = accountService.register(registration);
+            created = true;
+            return ResponseEntity.created(URI.create("/api/profile")).body(account);
         } catch (FieldValidationException e) {
             limiter.recordFailure("register", address);
             Audit.event(e.getFieldErrors().containsKey("libraryCardId") ? "REGISTER_LINK_FAILED" : "REGISTER_REFUSED",
                     "username={} field={} ip={}", registration.username(), e.field(), address);
             throw e;
+        } finally {
+            if (!created) {
+                signUps.release(address);
+            }
         }
     }
 
